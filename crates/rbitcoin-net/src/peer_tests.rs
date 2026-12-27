@@ -227,6 +227,17 @@ fn local_service_flags_include_network_witness_v2() {
 }
 
 #[test]
+fn blake2b_bit_only_when_asked_for() {
+    let base = local_service_flags();
+    assert_eq!(base.to_u64() & (1 << 28), 0);
+    assert_eq!(
+        with_optional_services(base, false, true).to_u64(),
+        base.to_u64() | 0x1000_0000
+    );
+    assert_eq!(with_optional_services(base, false, false), base);
+}
+
+#[test]
 fn local_service_flags_pruned_are_limited_not_network() {
     let f = local_service_flags_pruned(true);
     assert!(f.has(ServiceFlags::NETWORK_LIMITED));

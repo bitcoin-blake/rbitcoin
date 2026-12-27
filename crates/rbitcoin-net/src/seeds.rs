@@ -28,6 +28,19 @@ pub fn required_seed_services() -> ServiceFlags {
     ServiceFlags::NETWORK | ServiceFlags::WITNESS | ServiceFlags::P2P_V2
 }
 
+/// Service bits to ask a network's DNS seeds for. The seeds that know the BLAKE2b fork serve
+/// exactly `x10000009`, as Knots asks; the others answer nothing to it, and are then asked unfiltered.
+pub fn seed_filter_services(network: Network) -> ServiceFlags {
+    match network {
+        Network::MainnetBlake2b | Network::Testnet4Blake2b => {
+            ServiceFlags::NETWORK
+                | ServiceFlags::WITNESS
+                | ServiceFlags::from(crate::peer::NODE_BLAKE2B)
+        }
+        _ => required_seed_services(),
+    }
+}
+
 /// DNS seed service-bit filter hostname (`x<hex>.<seed>`).
 pub fn dns_seed_query_host(seed: &str, services: ServiceFlags) -> String {
     format!("x{:x}.{seed}", services.to_u64())
@@ -116,7 +129,7 @@ pub fn resolve_fixed_seeds(network: Network) -> Vec<SocketAddr> {
 
 /// Per listed seed: Core `x<hex>.` filter hostname first, then the bare seed.
 pub fn seed_lookup_names(network: Network) -> Vec<Vec<String>> {
-    let bits = required_seed_services();
+    let bits = seed_filter_services(network);
     dns_seeds(network)
         .iter()
         .map(|seed| vec![dns_seed_query_host(seed, bits), (*seed).to_string()])
@@ -142,7 +155,7 @@ fn resolve_host_port(host: &str, port: u16) -> Vec<SocketAddr> {
 
 /// Resolve DNS seed hostnames to socket addresses using the network default port.
 ///
-/// Each seed is queried as `x809.<seed>` first. If that name returns no
+/// Each seed is queried as `x809.<seed>` first (`x10000009.<seed>` on the BLAKE2b chains). If that name returns no
 /// addresses, the unfiltered seed name is tried. First success wins per seed
 /// so the same IPs are not injected twice.
 pub fn resolve_dns_seeds(network: Network) -> Vec<SocketAddr> {
@@ -1369,6 +1382,16 @@ mod tests {
             dns_seed_query_host("seed.signet.bitcoin.sprovoost.nl", bits),
             "x809.seed.signet.bitcoin.sprovoost.nl"
         );
+    }
+
+    #[test]
+    fn blake2b_chains_ask_seeds_for_the_fork_bit() {
+        for network in [Network::MainnetBlake2b, Network::Testnet4Blake2b] {
+            for (names, seed) in seed_lookup_names(network).iter().zip(dns_seeds(network)) {
+                assert_eq!(names, &[format!("x10000009.{seed}"), seed.to_string()]);
+            }
+        }
+        assert!(seed_lookup_names(Network::Testnet4)[0][0].starts_with("x809."));
     }
 
     #[test]

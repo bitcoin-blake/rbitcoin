@@ -259,6 +259,17 @@ pub fn set_compact_filters_service(on: bool) {
     COMPACT_FILTERS_ADVERTISED.store(on, Ordering::Release);
 }
 
+/// Knots `NODE_BLAKE2B`: the node enforces the BLAKE2b hard fork rules. Knots prefers peers that say so.
+pub const NODE_BLAKE2B: u64 = 1 << 28;
+
+static BLAKE2B_ADVERTISED: AtomicBool = AtomicBool::new(false);
+
+/// Version messages include [`NODE_BLAKE2B`] while this is set. The node sets it on the BLAKE2b
+/// chains before it opens any connection.
+pub fn set_blake2b_service(on: bool) {
+    BLAKE2B_ADVERTISED.store(on, Ordering::Release);
+}
+
 /// BIP159: a pruned node offers `NETWORK_LIMITED`, not `NETWORK`.
 pub fn local_service_flags_pruned(pruned: bool) -> ServiceFlags {
     let base = if pruned {
@@ -266,11 +277,25 @@ pub fn local_service_flags_pruned(pruned: bool) -> ServiceFlags {
     } else {
         crate::seeds::required_seed_services()
     };
-    if COMPACT_FILTERS_ADVERTISED.load(Ordering::Acquire) {
-        base | ServiceFlags::COMPACT_FILTERS
-    } else {
-        base
+    with_optional_services(
+        base,
+        COMPACT_FILTERS_ADVERTISED.load(Ordering::Acquire),
+        BLAKE2B_ADVERTISED.load(Ordering::Acquire),
+    )
+}
+
+pub(crate) fn with_optional_services(
+    mut flags: ServiceFlags,
+    compact_filters: bool,
+    blake2b: bool,
+) -> ServiceFlags {
+    if compact_filters {
+        flags |= ServiceFlags::COMPACT_FILTERS;
     }
+    if blake2b {
+        flags |= ServiceFlags::from(NODE_BLAKE2B);
+    }
+    flags
 }
 
 /// NETWORK_LIMITED is enough when the tip is shallower than this (~24h at 10m).
