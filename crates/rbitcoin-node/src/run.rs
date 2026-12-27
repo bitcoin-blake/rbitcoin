@@ -219,6 +219,7 @@ pub fn run_node(config: NodeConfig) -> Result<NodeHandle, NodeError> {
 pub async fn run_p2p(config: NodeConfig) -> Result<(), NodeError> {
     let handle = run_node(config.clone())?;
     let params = config.chain_params()?;
+    rbitcoin_net::set_blake2b_service(params.blake2b.is_some());
     let milestone = config.milestone();
     if let Some(anchor) = milestone.anchor {
         info!(

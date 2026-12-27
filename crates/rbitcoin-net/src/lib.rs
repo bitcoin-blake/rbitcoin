@@ -54,8 +54,8 @@ pub use netaddr::{is_cjdns_ip, NetAddr, OnlyNet};
 pub use netgroup::netgroup;
 pub use peer::{
     drain_pending_now, flush_tx_invs, force_announce_txid, local_service_flags,
-    local_service_flags_pruned, run_feeler_timed, set_compact_filters_service, PendingBlocks,
-    V2PlainSession, MAX_SERVE_BLOCKS,
+    local_service_flags_pruned, run_feeler_timed, set_blake2b_service, set_compact_filters_service,
+    PendingBlocks, V2PlainSession, MAX_SERVE_BLOCKS, NODE_BLAKE2B,
 };
 pub use peer_dos::DEFAULT_MAX_INBOUND;
 pub use peers::{

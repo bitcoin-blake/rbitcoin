@@ -166,6 +166,9 @@ pub(crate) fn services_names(bits: u64) -> Vec<&'static str> {
     if bits & 0x800 != 0 {
         n.push("P2P_V2");
     }
+    if bits & rbitcoin_net::NODE_BLAKE2B != 0 {
+        n.push("BLAKE2B?"); // as Knots names it
+    }
     n
 }
 
